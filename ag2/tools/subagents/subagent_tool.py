@@ -4,7 +4,7 @@
 
 from collections.abc import Callable, Iterable
 from copy import copy, deepcopy
-from typing import TYPE_CHECKING, Any, TypeAlias
+from typing import TYPE_CHECKING, Any, Self, TypeAlias
 
 from ag2.annotations import Context
 from ag2.middleware.base import ToolMiddleware
@@ -20,7 +20,7 @@ StreamFactory: TypeAlias = Callable[["Agent[Any]", Context], Stream]
 StreamOrFactory: TypeAlias = Stream | StreamFactory
 
 
-class SubagentTool(FunctionTool):
+class DelegationTool(FunctionTool):
     """A delegation tool that keeps its target visible to capability discovery."""
 
     __slots__ = ("agent",)
@@ -36,7 +36,7 @@ class SubagentTool(FunctionTool):
         )
         self.agent = agent
 
-    def __deepcopy__(self, memo: dict[int, object]) -> "SubagentTool":
+    def __deepcopy__(self, memo: dict[int, object]) -> Self:
         # The target Agent owns locks and live state; tool registration must
         # retain it, while isolating the tool's own configuration.
         cloned = copy(self)
@@ -44,6 +44,12 @@ class SubagentTool(FunctionTool):
         cloned.schema = deepcopy(self.schema, memo)
         cloned._middleware = deepcopy(self._middleware, memo)
         return cloned
+
+
+class SubagentTool(DelegationTool):
+    """A foreground delegation whose tool result is the sub-agent's answer."""
+
+    __slots__ = ()
 
 
 def subagent_tool(
